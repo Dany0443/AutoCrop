@@ -2,7 +2,7 @@
 
 A client-side Fabric mod that replants mature crops you break and optionally harvests nearby crops automatically.
 
-AutoCrop 1.5.1 targets **Minecraft 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3**. Each version is maintained and built from its own named branch. `main` contains only the latest Minecraft implementation (26.3). All other Minecraft versions are legacy and remain on their historical branches.
+AutoCrop **[1.5.1](https://github.com/Dany0443/AutoCrop/releases/tag/v1.5.1)** targets **Minecraft 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3**. Each version is maintained and built from its own named branch. `main` contains only the latest Minecraft implementation (26.3). All other Minecraft versions are legacy and remain on their historical branches.
 
 ## Install and start farming
 
