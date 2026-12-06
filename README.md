@@ -35,9 +35,11 @@ Changes apply only when you save; cancelling leaves live settings unchanged. Exi
 
 The mode-cycle keybind still cycles Off → replant-only → automatic. Replant-only behavior replants crops you break yourself, including retries when Remember missed replants is enabled.
 
-**Auto-refill seeds** can swap seeds from your main inventory into the hotbar. It prefers an empty slot; if the hotbar is full, it swaps with the selected slot and moves that item into your inventory.
+Automation pauses while a menu or loading overlay is open, or the game is paused. Pending crop positions are retained until you resume playing.
 
-**Remember missed replants** retries failed replants in both manual and automatic modes. Turning it off clears remembered positions. Queues are also cleared when changing modes, worlds, player sessions, or disconnecting.
+**Auto-refill seeds** can swap seeds from your main inventory into the hotbar. It prefers an empty slot; if the hotbar is full, it swaps with the selected slot and moves that item into your inventory. A refill must leave the required seed in that slot before AutoCrop attempts planting.
+
+**Remember missed replants** retries failed replants in both manual and automatic modes. Turning it off clears remembered positions and cancels queued recovery attempts; fresh crops you break yourself still replant. Queues are also cleared when changing modes, worlds, player sessions, or disconnecting.
 
 **Fill empty farm plots** is a separate option, **off by default**. With automatic mode and remembered replants enabled, it also plants unrelated empty farmland based on neighboring crops, or plants nether wart on empty soul sand. It can fill deliberately empty plots and change mixed-crop layouts.
 
@@ -67,3 +69,7 @@ Support is for the exact patch versions listed above, not every patch in those s
 | 1.20.6 | 21 | 0.100.8+1.20.6 | 14.0.139 | 10.0.0 |
 
 Legacy builds retain manual replanting, automatic presets, recovery, seed refill, and the config menu. Minecraft 1.17.1 uses Cloth Config 5: changing Manual tuning rebuilds the menu from unsaved values to reveal the detailed controls. Changes still apply only when saved.
+
+## License
+
+AutoCrop is licensed under the [GNU General Public License v3.0 (GPL-3.0-only)](LICENSE).
