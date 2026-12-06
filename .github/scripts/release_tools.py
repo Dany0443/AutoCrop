@@ -136,15 +136,26 @@ def main():
     args = parser.parse_args()
     repository = os.environ['GITHUB_REPOSITORY']
     if args.command == 'prepare':
+        tag, commit, version = release_source(os.environ.get('RELEASE_TAG', ''), os.environ['GITHUB_SHA'])
+        releases = github_releases(repository)
+        existing = next((r for r in releases if r['tag_name'] == tag), None)
+        # Publishing a draft can create its tag and trigger this workflow again.
+        # That notification needs no build; manual attempts must still fail.
+        if (os.environ.get('GITHUB_EVENT_NAME') == 'push'
+                and os.environ.get('GITHUB_REF') == f'refs/tags/{tag}'
+                and existing and not existing['draft']):
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                output.write('should_build=false\n')
+            print(f'Skip {tag}: already published; no files or release metadata changed')
+            return
+        require_unpublished(releases, tag)
         targets = parse_versions(os.environ.get('VERSIONS', 'all'))
         sources = resolve_sources(targets, pin_push=False)
-        tag, commit, version = release_source(os.environ.get('RELEASE_TAG', ''), os.environ['GITHUB_SHA'])
-        require_unpublished(github_releases(repository), tag)
         previous = os.environ.get('PREVIOUS_RELEASE', '').strip()
         if previous:
             previous_release([], tag, commit, previous)  # Validate overrides before building.
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-            output.write(f'tag={tag}\ncommit={commit}\nversion={version}\ntargets={json.dumps(targets)}\nsources={json.dumps(sources)}\n')
+            output.write(f'should_build=true\ntag={tag}\ncommit={commit}\nversion={version}\ntargets={json.dumps(targets)}\nsources={json.dumps(sources)}\n')
         print(f'Build {tag} from {commit} for {", ".join(targets)}')
     else:
         tag, commit = os.environ['RELEASE_TAG'], os.environ['SOURCE_COMMIT']
