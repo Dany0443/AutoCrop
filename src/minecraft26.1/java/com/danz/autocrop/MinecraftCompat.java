@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
@@ -19,11 +20,20 @@ final class MinecraftCompat {
             "autocrop.keybind.cycle", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), category));
     }
 
+    static boolean isGameplayBlocked(Minecraft client) {
+        return client.isPaused() || client.screen != null || client.getOverlay() != null;
+    }
+
+    static void showOverlayMessage(Minecraft client, Component message) {
+        client.gui.setOverlayMessage(message, false);
+    }
+
     static void swing(LocalPlayer player) {
         player.swing(InteractionHand.MAIN_HAND);
     }
 
     static void swapInventory(Minecraft client, int inventorySlot, int hotbarSlot) {
+        if (client.player.containerMenu != client.player.inventoryMenu) return;
         client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId,
             inventorySlot, hotbarSlot, ContainerInput.SWAP, client.player);
     }
