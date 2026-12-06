@@ -521,10 +521,9 @@ class CropManagerTest {
     void loadingOverlayBlocksAutomaticHarvest() throws Exception {
         var overlay = mock(net.minecraft.client.gui.screens.Overlay.class);
         try {
-            var overlayField = Minecraft.class.getDeclaredField("overlay");
-            overlayField.setAccessible(true);
-            overlayField.set(client, overlay);
-        } catch (NoSuchFieldException movedOverlay) {
+            when((net.minecraft.client.gui.screens.Overlay) Minecraft.class.getMethod("getOverlay").invoke(client))
+                .thenReturn(overlay);
+        } catch (NoSuchMethodException movedOverlay) {
             when((net.minecraft.client.gui.screens.Overlay) client.gui.getClass().getMethod("overlay").invoke(client.gui))
                 .thenReturn(overlay);
         }
