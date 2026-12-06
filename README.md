@@ -35,9 +35,11 @@ Changes apply only when you save; cancelling leaves live settings unchanged. Exi
 
 The mode-cycle keybind still cycles Off → replant-only → automatic. Replant-only behavior replants crops you break yourself, including retries when Remember missed replants is enabled.
 
-**Auto-refill seeds** can swap seeds from your main inventory into the hotbar. It prefers an empty slot; if the hotbar is full, it swaps with the selected slot and moves that item into your inventory.
+Automation pauses while a menu or loading overlay is open, or the game is paused. Pending crop positions are retained until you resume playing.
 
-**Remember missed replants** retries failed replants in both manual and automatic modes. Turning it off clears remembered positions. Queues are also cleared when changing modes, worlds, player sessions, or disconnecting.
+**Auto-refill seeds** can swap seeds from your main inventory into the hotbar. It prefers an empty slot; if the hotbar is full, it swaps with the selected slot and moves that item into your inventory. A refill must leave the required seed in that slot before AutoCrop attempts planting.
+
+**Remember missed replants** retries failed replants in both manual and automatic modes. Turning it off clears remembered positions and cancels queued recovery attempts; fresh crops you break yourself still replant. Queues are also cleared when changing modes, worlds, player sessions, or disconnecting.
 
 **Fill empty farm plots** is a separate option, **off by default**. With automatic mode and remembered replants enabled, it also plants unrelated empty farmland based on neighboring crops, or plants nether wart on empty soul sand. It can fill deliberately empty plots and change mixed-crop layouts.
 
@@ -56,39 +58,6 @@ git switch 26.3     # or 26.2, 26.1, 1.21.11, 1.20.6, 1.19.4, 1.17.1
 
 The wrapper uses Gradle 9.9.1. Build with JDK 25; Gradle selects the target runtime JDK for tests and development launches, using the configured toolchain resolver if needed. Jars are written to `build/<version>/libs/`. Use the jar without `-sources` or `-dev` for playing. Minecraft 1.x targets produce remapped distribution jars.
 
-## Smart GitHub Actions builds
-
-Pushes to a supported version branch build that branch's version when build-related files change. Documentation-only changes skip compilation. A push to `main` builds the canonical `26.3` branch. Main never supplies the source for older Minecraft builds.
-
-| Selected version | Source branch |
-|---|---|
-| 26.1 | `26.1` |
-| 26.2 | `26.2` |
-| 26.3 | `26.3` |
-| 1.21.11 | `1.21.11` |
-| 1.20.6 | `1.20.6` |
-| 1.19.4 | `1.19.4` |
-| 1.17.1 | `1.17.1` |
-
-To choose manually, open **Actions → build → Run workflow** and enter a comma-separated version list such as **`26.3,26.2`**, **`26.1,1.21.11`**, or **`all`**. The workflow resolves each named version branch to its own commit before starting the build matrix. The workflow's selected branch supplies the automation definition; the requested version branches supply the Minecraft source. Each artifact and job summary identifies its version and source commit.
-
-Spaces and duplicates are handled automatically; unsupported or legacy versions fail with a list of supported targets. Push builds pin the triggering revision of their version branch, even if that branch advances before a runner starts. Missing version branches fail rather than falling back to main. **Build result** reports the combined outcome.
-
-## Draft releases
-
-Open **Actions → release-draft → Run workflow**:
-
-1. Select `main` for the latest release workflow.
-2. Enter a release tag such as `v1.5.0`, or leave it blank to use `mod_version`.
-3. Enter versions such as `26.3,26.2,1.21.11`, or `all`.
-4. Optionally enter a previous-release tag as the changelog baseline.
-
-The workflow snapshots the selected version branch commits, tests/builds each one, and creates or updates an unpublished draft. The requested release version is applied to jar names and metadata. Each build checks out its pinned version-branch commit, including when the release tag points to main. Tags remain immutable release anchors; they are not substituted for the version branch sources.
-
-Draft and published release attachments contain only playable mod jars and `SHA256SUMS.txt`. Full release notes and links to the exact source commits appear in the release description, without separate notes or source metadata files. Notes include every commit reachable from the release anchor or selected branch sources since the previous published release, deduplicated across branches, including direct commits without pull requests. Version source links in the previous release description provide the branch baselines; older manifest attachments are still readable for compatibility. Older releases fall back to their release tag. Direct commit links, version source links, and a comparison link are included.
-
-Draft updates also remove old `RELEASE_NOTES.md`, `RELEASE_SOURCES.json`, and `SOURCE_COMMIT.txt` attachments. A new manual run snapshots the then-current version branches. Rerunning a draft refreshes notes/assets and removes obsolete AutoCrop jars if the selection changes. Published releases cannot be overwritten. Review and publish drafts manually.
-
 ## Older Minecraft versions
 
 Support is for the exact patch versions listed above, not every patch in those series. Minecraft 1.20.6 is the highest 1.20 release; the selected 1.19 and 1.17 targets are 1.19.4 and 1.17.1. Other patches need their own verified port and are not claimed compatible.
@@ -100,3 +69,7 @@ Support is for the exact patch versions listed above, not every patch in those s
 | 1.20.6 | 21 | 0.100.8+1.20.6 | 14.0.139 | 10.0.0 |
 
 Legacy builds retain manual replanting, automatic presets, recovery, seed refill, and the config menu. Minecraft 1.17.1 uses Cloth Config 5: changing Manual tuning rebuilds the menu from unsaved values to reveal the detailed controls. Changes still apply only when saved.
+
+## License
+
+AutoCrop is licensed under the [GNU General Public License v3.0 (GPL-3.0-only)](LICENSE).

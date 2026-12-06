@@ -47,6 +47,7 @@ public final class CropManager {
     private final Deque<PendingReplant> queue = new ArrayDeque<>();
 
     private final Set<BlockPos> queuedPositions = new HashSet<>();
+    private final Set<BlockPos> queuedRecoveryPositions = new HashSet<>();
 
     private final Set<PendingReplant> missedReplants = new LinkedHashSet<>();
 
@@ -76,8 +77,10 @@ public final class CropManager {
         synchronizeContext(client.level, client.player, cfg);
         if (client.player == null || client.level == null || client.gameMode == null) return;
 
-        tickCounter++;
         if (!cfg.rememberMissedReplants) clearRememberedReplants();
+        // Preserve pending positions and freeze timers while the player uses a menu.
+        if (MinecraftCompat.isGameplayBlocked(client)) return;
+        tickCounter++;
 
         if (AutoCropMod.keyCycleMode.consumeClick()) {
             cycleMode(client, cfg);
@@ -122,8 +125,14 @@ public final class CropManager {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) return;
 
-        getSeedForCrop(state.getBlock())
-            .ifPresent(seed -> enqueueReplant(new PendingReplant(pos.immutable(), seed)));
+        getSeedForCrop(state.getBlock()).ifPresent(seed -> {
+            // A new player break remains ordinary replant work even if this spot had a retry.
+            if (queuedRecoveryPositions.remove(pos)) {
+                queue.removeIf(pending -> pending.pos().equals(pos));
+                queuedPositions.remove(pos);
+            }
+            enqueueReplant(new PendingReplant(pos.immutable(), seed));
+        });
     }
 
     private void synchronizeContext(Level level, Player player, AutoCropConfig cfg) {
@@ -168,27 +177,7 @@ public final class CropManager {
     }
 
     private static void showOverlayMessage(Minecraft client, Component message) {
-        try {
-            java.lang.reflect.Method m = client.gui.getClass().getMethod("setOverlayMessage", Component.class, boolean.class);
-            m.invoke(client.gui, message, false);
-        } catch (Exception e1) {
-            try {
-                java.lang.reflect.Method m = client.gui.getClass().getMethod("setOverlayMessage", Component.class);
-                m.invoke(client.gui, message);
-            } catch (Exception e2) {
-                if (client.player != null) {
-                    try {
-                        java.lang.reflect.Method m = client.player.getClass().getMethod("displayClientMessage", Component.class, boolean.class);
-                        m.invoke(client.player, message, true);
-                    } catch (Exception e3) {
-                        try {
-                            java.lang.reflect.Method m = client.player.getClass().getMethod("sendSystemMessage", Component.class);
-                            m.invoke(client.player, message);
-                        } catch (Exception ignored) {}
-                    }
-                }
-            }
-        }
+        MinecraftCompat.showOverlayMessage(client, message);
     }
 
     private void tickRiskyAura(Minecraft client, AutoCropConfig cfg) {
@@ -266,6 +255,7 @@ public final class CropManager {
             }
 
             if (enqueueReplant(missed)) {
+                queuedRecoveryPositions.add(missed.pos());
                 it.remove();
                 missedRetryAfterTick.remove(missed);
             } else {
@@ -280,6 +270,7 @@ public final class CropManager {
         PendingReplant replant = queue.poll();
         if (replant == null) { machineState = MachineState.IDLE; return; }
         queuedPositions.remove(replant.pos());
+        queuedRecoveryPositions.remove(replant.pos());
 
         LocalPlayer player = client.player;
         ClientLevel level  = client.level;
@@ -410,7 +401,8 @@ public final class CropManager {
 
         MinecraftCompat.swapInventory(client, invSlot, targetHotbar);
 
-        return targetHotbar;
+        // Container clicks can be rejected; never use an empty slot or another item.
+        return inv.getItem(targetHotbar).is(seed) ? targetHotbar : -1;
     }
 
     private boolean enqueueReplant(PendingReplant replant) {
@@ -434,9 +426,19 @@ public final class CropManager {
     private void clearQueue() {
         queue.clear();
         queuedPositions.clear();
+        queuedRecoveryPositions.clear();
     }
 
     private void clearRememberedReplants() {
+        queue.removeIf(replant -> {
+            if (!queuedRecoveryPositions.remove(replant.pos())) return false;
+            queuedPositions.remove(replant.pos());
+            return true;
+        });
+        if (queue.isEmpty()) {
+            machineState = MachineState.IDLE;
+            delayTimer = 0;
+        }
         unconfirmedPlacements.clear();
         missedReplants.clear();
         missedRetryAfterTick.clear();
