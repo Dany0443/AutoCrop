@@ -322,7 +322,7 @@ public final class CropManager {
         Vec3           hitVec   = Vec3.atCenterOf(farmland).add(0, 0.5, 0);
         BlockHitResult hit      = new BlockHitResult(hitVec, Direction.UP, farmland, false);
 
-        client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+        client.gameMode.useItemOn(player, level, InteractionHand.MAIN_HAND, hit);
         MinecraftCompat.swing(player);
 
         if (previousSlot >= 0 && previousSlot != seedSlot) {

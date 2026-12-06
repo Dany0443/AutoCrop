@@ -106,7 +106,7 @@ class CropManagerTest {
         when(client.level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -120,7 +120,7 @@ class CropManagerTest {
         when(client.level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -134,7 +134,7 @@ class CropManagerTest {
         config.rememberMissedReplants = false;
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -144,7 +144,7 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP.north())).thenReturn(Blocks.WHEAT.defaultBlockState());
         giveSeeds();
         ticks(40);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
     }
 
     @ParameterizedTest
@@ -156,7 +156,7 @@ class CropManagerTest {
         when(client.level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -168,7 +168,7 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP.north())).thenReturn(Blocks.WHEAT.defaultBlockState());
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any());
+        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -180,7 +180,7 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
         ticks(10);
-        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), any());
         verify(client.gameMode, never()).startDestroyBlock(any(), any());
     }
 
@@ -193,7 +193,7 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
         ticks(15);
-        verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(CROP.below())));
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), argThat(hit -> hit.getBlockPos().equals(CROP.below())));
     }
 
     @ParameterizedTest
@@ -211,15 +211,15 @@ class CropManagerTest {
         }
         ticks(30); // Every initial attempt runs out of seeds.
         giveSeeds();
-        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(invocation -> {
-            BlockHitResult hit = invocation.getArgument(2);
+        when(client.gameMode.useItemOn(any(), any(), any(), any())).thenAnswer(invocation -> {
+            BlockHitResult hit = invocation.getArgument(3);
             when(client.level.getBlockState(hit.getBlockPos().above())).thenReturn(Blocks.WHEAT.defaultBlockState());
             return InteractionResult.SUCCESS;
         });
         ticks(50);
         for (int x = 1; x <= 3; x++) {
             BlockPos soil = new BlockPos(x, -1, 0);
-            verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(soil)));
+            verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), argThat(hit -> hit.getBlockPos().equals(soil)));
         }
     }
 
@@ -235,7 +235,7 @@ class CropManagerTest {
         ticks(15); // The server has not removed the old mature crop yet.
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         ticks(15);
-        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any());
+        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -247,10 +247,10 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.STONE.defaultBlockState());
         giveSeeds();
         ticks(20);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         ticks(15);
-        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any());
+        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -262,16 +262,16 @@ class CropManagerTest {
         ticks(1);
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
-        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(invocation -> {
+        when(client.gameMode.useItemOn(any(), any(), any(), any())).thenAnswer(invocation -> {
             when(client.level.getBlockState(CROP)).thenReturn(Blocks.WHEAT.defaultBlockState());
             return InteractionResult.SUCCESS;
         });
         ticks(3);
-        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), any());
         ticks(3);
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         ticks(15);
-        verify(client.gameMode, times(2)).useItemOn(any(), any(), any());
+        verify(client.gameMode, times(2)).useItemOn(any(), any(), any(), any());
     }
 
     @Test
@@ -295,15 +295,15 @@ class CropManagerTest {
         when(carrots.is(Items.CARROT)).thenReturn(true);
         when(inventory.getItem(1)).thenReturn(carrots);
         java.util.List<Integer> selectedSlots = new java.util.ArrayList<>();
-        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(invocation -> {
+        when(client.gameMode.useItemOn(any(), any(), any(), any())).thenAnswer(invocation -> {
             selectedSlots.add(inventory.selected);
             return InteractionResult.SUCCESS;
         });
         ticks(12);
-        verify(client.gameMode, times(3)).useItemOn(any(), any(), any());
+        verify(client.gameMode, times(3)).useItemOn(any(), any(), any(), any());
         for (int x = 1; x <= 3; x++) {
             BlockPos soil = new BlockPos(x, -1, 0);
-            verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(soil)));
+            verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), argThat(hit -> hit.getBlockPos().equals(soil)));
         }
         org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(0, 1, 0), selectedSlots);
     }
@@ -320,10 +320,10 @@ class CropManagerTest {
         when(client.player.position()).thenReturn(new Vec3(50, 0, 0));
         giveSeeds();
         ticks(15);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
         when(client.player.position()).thenReturn(Vec3.ZERO);
         ticks(15);
-        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any());
+        verify(client.gameMode, atLeastOnce()).useItemOn(any(), any(), any(), any());
         verify(client.gameMode, never()).startDestroyBlock(any(), any());
     }
 
@@ -337,7 +337,7 @@ class CropManagerTest {
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.CARROTS.defaultBlockState());
         giveSeeds();
         ticks(50);
-        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        verify(client.gameMode, never()).useItemOn(any(), any(), any(), any());
         verify(client.gameMode, never()).startDestroyBlock(any(), any());
     }
 
@@ -351,7 +351,7 @@ class CropManagerTest {
         manager.onBlockAttack(client.player, client.level, CROP);
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         giveSeeds();
-        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(invocation -> {
+        when(client.gameMode.useItemOn(any(), any(), any(), any())).thenAnswer(invocation -> {
             when(client.level.getBlockState(CROP)).thenReturn(Blocks.WHEAT.defaultBlockState());
             return InteractionResult.SUCCESS;
         });
@@ -359,7 +359,7 @@ class CropManagerTest {
         config.rememberMissedReplants = false;
         when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
         ticks(50);
-        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any(), any());
     }
 
 }

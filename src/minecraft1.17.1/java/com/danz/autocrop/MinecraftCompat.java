@@ -10,7 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.Level;
 
-/** Minecraft 1.20.6 API calls. */
+/** Minecraft 1.17.1 API calls. */
 final class MinecraftCompat {
     private MinecraftCompat() {}
 
@@ -20,7 +20,7 @@ final class MinecraftCompat {
             "key.category.autocrop.keybind_category"));
     }
 
-    static Component text(String key) { return Component.translatable(key); }
+    static Component text(String key) { return new net.minecraft.network.chat.TranslatableComponent(key); }
     static boolean isClientSide(Level level) { return level.isClientSide; }
 
     static void swing(LocalPlayer player) { player.swing(InteractionHand.MAIN_HAND); }
