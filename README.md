@@ -2,12 +2,12 @@
 
 A client-side Fabric mod that replants mature crops you break and optionally harvests nearby crops automatically.
 
-Active support covers **Minecraft 26.1, 26.2, 26.3, and 1.21.11**. Each version is maintained and built from its own named branch. `main` contains only the latest Minecraft implementation (26.3). All other Minecraft versions are legacy and remain on their historical branches.
+AutoCrop 1.5.0 targets **Minecraft 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3**. Each version is maintained and built from its own named branch. `main` contains only the latest Minecraft implementation (26.3). All other Minecraft versions are legacy and remain on their historical branches.
 
 ## Install and start farming
 
 1. Choose the AutoCrop jar matching your Minecraft version from GitHub Releases. GitHub Actions also provides development jars under each successful build's **Artifacts** section.
-2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 25**.
+2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 17** for 1.17.1/1.19.4, **Java 21** for 1.20.6, and **Java 25** for 1.21.11/26.x.
 3. Put the mod jars in your instance's `mods` folder and launch Minecraft.
 4. Open **Mods → AutoCrop → Configure**, choose a **Harvest mode**, then save.
 5. Optionally assign **Cycle Harvest Mode** under **Options → Controls → Key Binds → AutoCrop**. It starts unbound to avoid key conflicts. The AutoCrop config menu shows a notice until you assign it; hover over the notice for directions.
@@ -48,13 +48,13 @@ Timing controls use game ticks. Increase replant delay if the server has not pro
 Use Java 25 and check out the version branch you want to build:
 
 ```bash
-git switch 26.3     # or 26.2, 26.1, 1.21.11
+git switch 26.3     # or 26.2, 26.1, 1.21.11, 1.20.6, 1.19.4, 1.17.1
 ./gradlew build --warning-mode fail
 ```
 
 `main` and `26.3` default to Minecraft 26.3. Each other version branch defaults to its own version and contains only that version's dependency profile and compatibility adapter. Switching a Gradle property does not replace switching branches.
 
-The wrapper uses Gradle 9.9.1. Jars are written to `build/<version>/libs/`. Use the jar without `-sources` or `-dev` for playing. Minecraft 1.21.11 produces a remapped distribution jar.
+The wrapper uses Gradle 9.9.1. Build with JDK 25; Gradle selects the target runtime JDK for tests and development launches, using the configured toolchain resolver if needed. Jars are written to `build/<version>/libs/`. Use the jar without `-sources` or `-dev` for playing. Minecraft 1.x targets produce remapped distribution jars.
 
 ## Smart GitHub Actions builds
 
@@ -66,6 +66,9 @@ Pushes to a supported version branch build that branch's version when build-rela
 | 26.2 | `26.2` |
 | 26.3 | `26.3` |
 | 1.21.11 | `1.21.11` |
+| 1.20.6 | `1.20.6` |
+| 1.19.4 | `1.19.4` |
+| 1.17.1 | `1.17.1` |
 
 To choose manually, open **Actions → build → Run workflow** and enter a comma-separated version list such as **`26.3,26.2`**, **`26.1,1.21.11`**, or **`all`**. The workflow resolves each named version branch to its own commit before starting the build matrix. The workflow's selected branch supplies the automation definition; the requested version branches supply the Minecraft source. Each artifact and job summary identifies its version and source commit.
 
@@ -85,3 +88,15 @@ The workflow snapshots the selected version branch commits, tests/builds each on
 Draft and published release attachments contain only playable mod jars and `SHA256SUMS.txt`. Full release notes and links to the exact source commits appear in the release description, without separate notes or source metadata files. Notes include every commit reachable from the release anchor or selected branch sources since the previous published release, deduplicated across branches, including direct commits without pull requests. Version source links in the previous release description provide the branch baselines; older manifest attachments are still readable for compatibility. Older releases fall back to their release tag. Direct commit links, version source links, and a comparison link are included.
 
 Draft updates also remove old `RELEASE_NOTES.md`, `RELEASE_SOURCES.json`, and `SOURCE_COMMIT.txt` attachments. A new manual run snapshots the then-current version branches. Rerunning a draft refreshes notes/assets and removes obsolete AutoCrop jars if the selection changes. Published releases cannot be overwritten. Review and publish drafts manually.
+
+## Older Minecraft versions
+
+Support is for the exact patch versions listed above, not every patch in those series. Minecraft 1.20.6 is the highest 1.20 release; the selected 1.19 and 1.17 targets are 1.19.4 and 1.17.1. Other patches need their own verified port and are not claimed compatible.
+
+| Minecraft | Java runtime | Fabric API | Cloth Config | ModMenu |
+|---|---|---|---|---|
+| 1.17.1 | 17 | 0.46.1+1.17 | 5.3.63 | 2.0.17 |
+| 1.19.4 | 17 | 0.87.2+1.19.4 | 10.1.135 | 6.3.1 |
+| 1.20.6 | 21 | 0.100.8+1.20.6 | 14.0.139 | 10.0.0 |
+
+Legacy builds retain manual replanting, automatic presets, recovery, seed refill, and the config menu. Minecraft 1.17.1 uses Cloth Config 5: changing Manual tuning rebuilds the menu from unsaved values to reveal the detailed controls. Changes still apply only when saved.
