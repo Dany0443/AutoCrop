@@ -118,10 +118,10 @@ public class AutoCropConfig implements ConfigData {
             auraCooldownTicks = 10;
             missedReplantRetryCooldownTicks = 20;
         }
-        replantDelayTicks = Math.clamp(replantDelayTicks, 0, 10);
-        auraCooldownTicks = Math.clamp(auraCooldownTicks, 1, 20);
-        riskBatchSize = Math.clamp(riskBatchSize, 1, 32);
-        missedReplantRetryCooldownTicks = Math.clamp(missedReplantRetryCooldownTicks, 1, 200);
+        replantDelayTicks = Math.max(0, Math.min(10, replantDelayTicks));
+        auraCooldownTicks = Math.max(1, Math.min(20, auraCooldownTicks));
+        riskBatchSize = Math.max(1, Math.min(32, riskBatchSize));
+        missedReplantRetryCooldownTicks = Math.max(1, Math.min(200, missedReplantRetryCooldownTicks));
     }
 
     public static void register() {

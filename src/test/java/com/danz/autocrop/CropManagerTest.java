@@ -294,13 +294,18 @@ class CropManagerTest {
         ItemStack carrots = mock(ItemStack.class);
         when(carrots.is(Items.CARROT)).thenReturn(true);
         when(inventory.getItem(1)).thenReturn(carrots);
+        java.util.List<Integer> selectedSlots = new java.util.ArrayList<>();
+        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(invocation -> {
+            selectedSlots.add(inventory.selected);
+            return InteractionResult.SUCCESS;
+        });
         ticks(12);
         verify(client.gameMode, times(3)).useItemOn(any(), any(), any());
         for (int x = 1; x <= 3; x++) {
             BlockPos soil = new BlockPos(x, -1, 0);
             verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(soil)));
         }
-        verify(inventory, times(1)).setSelectedSlot(1);
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(0, 1, 0), selectedSlots);
     }
 
     @Test

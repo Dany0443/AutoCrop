@@ -18,7 +18,7 @@ public class ModMenuIntegration implements ModMenuApi {
     }
 
     private static Component text(String key) {
-        return Component.translatable("config.autocrop." + key);
+        return MinecraftCompat.text("config.autocrop." + key);
     }
 
     static Screen buildScreen(Screen parent) {
@@ -55,9 +55,9 @@ public class ModMenuIntegration implements ModMenuApi {
             .build();
         var preset = entries.startEnumSelector(text("option.setupPreset"), AutoCropConfig.SetupPreset.class, editor.preset)
             .setDefaultValue(defaults.setupPreset)
-            .setEnumNameProvider(value -> Component.translatable(((AutoCropConfig.SetupPreset) value).translationKey()))
+            .setEnumNameProvider(value -> MinecraftCompat.text(((AutoCropConfig.SetupPreset) value).translationKey()))
             .setTooltipSupplier(value -> Optional.of(new Component[] {
-                Component.translatable(value.translationKey() + ".description")
+                MinecraftCompat.text(value.translationKey() + ".description")
             }))
             .setRequirement(Requirement.isFalse(manual))
             .setSaveConsumer(value -> editor.preset = value)
@@ -78,7 +78,7 @@ public class ModMenuIntegration implements ModMenuApi {
         advanced.add(entries.startSelector(text("option.harvestMode"), new AutoCropConfig.HarvestMode[] {
                 AutoCropConfig.HarvestMode.MANUAL, AutoCropConfig.HarvestMode.HARVEST_RISKY
             }, values.harvestMode)
-            .setNameProvider(value -> Component.translatable(value.translationKey() + ".label"))
+            .setNameProvider(value -> MinecraftCompat.text(value.translationKey() + ".label"))
             .setDefaultValue(defaults.harvestMode)
             .setTooltip(text("option.harvestMode.tooltip"))
             .setRequirement(Requirement.isTrue(manual))

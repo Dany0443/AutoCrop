@@ -22,7 +22,7 @@ public class AutoCropMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(CropManager.INSTANCE::onEndTick);
 
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
-            if (level.isClientSide()) {
+            if (MinecraftCompat.isClientSide(level)) {
                 CropManager.INSTANCE.onBlockAttack(player, level, pos);
             }
             return InteractionResult.PASS;

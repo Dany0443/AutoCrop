@@ -164,7 +164,7 @@ public final class CropManager {
         resetAutomation();
         previousMode = next;
 
-        showOverlayMessage(client, Component.translatable(next.translationKey()));
+        showOverlayMessage(client, MinecraftCompat.text(next.translationKey()));
     }
 
     private static void showOverlayMessage(Minecraft client, Component message) {
@@ -315,8 +315,8 @@ public final class CropManager {
         }
 
         Inventory inv = player.getInventory();
-        previousSlot  = inv.getSelectedSlot();
-        inv.setSelectedSlot(seedSlot);
+        previousSlot  = inv.selected;
+        inv.selected = seedSlot;
 
         BlockPos       farmland = replant.pos().below();
         Vec3           hitVec   = Vec3.atCenterOf(farmland).add(0, 0.5, 0);
@@ -326,7 +326,7 @@ public final class CropManager {
         MinecraftCompat.swing(player);
 
         if (previousSlot >= 0 && previousSlot != seedSlot) {
-            inv.setSelectedSlot(previousSlot);
+            inv.selected = previousSlot;
         }
         previousSlot = -1;
 
@@ -406,7 +406,7 @@ public final class CropManager {
         for (int i = 0; i < 9; i++) {
             if (inv.getItem(i).isEmpty()) { targetHotbar = i; break; }
         }
-        if (targetHotbar == -1) targetHotbar = inv.getSelectedSlot();
+        if (targetHotbar == -1) targetHotbar = inv.selected;
 
         MinecraftCompat.swapInventory(client, invSlot, targetHotbar);
 
@@ -526,13 +526,11 @@ public final class CropManager {
     }
 
     private Optional<Item> getSeedForCrop(Block block) {
-        return Optional.ofNullable(switch (block) {
-            case CarrotBlock carrotBlock -> Items.CARROT;
-            case PotatoBlock potatoBlock -> Items.POTATO;
-            case BeetrootBlock beetrootBlock -> Items.BEETROOT_SEEDS;
-            case NetherWartBlock netherWartBlock -> Items.NETHER_WART;
-            case CropBlock cropBlock -> Items.WHEAT_SEEDS;
-            default -> null;
-        });
+        if (block instanceof CarrotBlock) return Optional.of(Items.CARROT);
+        if (block instanceof PotatoBlock) return Optional.of(Items.POTATO);
+        if (block instanceof BeetrootBlock) return Optional.of(Items.BEETROOT_SEEDS);
+        if (block instanceof NetherWartBlock) return Optional.of(Items.NETHER_WART);
+        if (block instanceof CropBlock) return Optional.of(Items.WHEAT_SEEDS);
+        return Optional.empty();
     }
 }

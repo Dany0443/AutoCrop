@@ -35,9 +35,27 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_REF"
           echo "Built branch $VERSION_BRANCH at $SOURCE_REF" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read Minecraft runtime Java version
+        id: java
+        env:
+          MINECRAFT_TARGET: ${{ matrix.minecraft }}
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          profile = Path('versions', os.environ['MINECRAFT_TARGET'] + '.properties')
+          values = dict(line.split('=', 1) for line in profile.read_text().splitlines() if '=' in line)
+          version = values.get('java_version', '25')
+          if version not in {'17', '21', '25'}:
+              raise ValueError('Unsupported runtime Java version')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('version=' + version + '\n')
+          PYCODE
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: '25'
+          java-version: |
+            ${{ steps.java.outputs.version }}
+            25
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v6.4.1
       - name: Test and compile
