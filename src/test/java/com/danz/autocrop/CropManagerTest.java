@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.InteractionResult;
@@ -59,6 +60,9 @@ class CropManagerTest {
         client.player = mock(LocalPlayer.class);
         client.level = mock(ClientLevel.class);
         client.gameMode = mock(MultiPlayerGameMode.class);
+        var guiField = Minecraft.class.getField("gui");
+        guiField.setAccessible(true);
+        guiField.set(client, mock(guiField.getType()));
         when(client.player.blockPosition()).thenReturn(BlockPos.ZERO);
         when(client.player.position()).thenReturn(Vec3.ZERO);
         inventory = mock(Inventory.class);
@@ -356,5 +360,203 @@ class CropManagerTest {
         ticks(50);
         verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
     }
+
+
+    private void setScreen(boolean open) throws Exception {
+        try {
+            Minecraft.class.getField("screen").set(client,
+                open ? mock(net.minecraft.client.gui.screens.Screen.class) : null);
+        } catch (NoSuchFieldException movedScreen) {
+            when((net.minecraft.client.gui.screens.Screen) client.gui.getClass().getMethod("screen").invoke(client.gui))
+                .thenReturn(open ? mock(net.minecraft.client.gui.screens.Screen.class) : null);
+        }
+    }
+
+    private void prepareInventoryRefill() throws Exception {
+        var menuField = Player.class.getField("inventoryMenu");
+        menuField.setAccessible(true);
+        menuField.set(client.player, mock(net.minecraft.world.inventory.InventoryMenu.class));
+        client.player.containerMenu = client.player.inventoryMenu;
+        ItemStack seeds = mock(ItemStack.class);
+        when(seeds.is(Items.WHEAT_SEEDS)).thenReturn(true);
+        when(inventory.getItem(9)).thenReturn(seeds);
+    }
+
+    @Test
+    void openScreenPausesHarvestAndResumesAfterClosing() throws Exception {
+        setScreen(true);
+        mature(CROP);
+        ticks(10);
+        verify(client.gameMode, never()).startDestroyBlock(any(), any());
+        setScreen(false);
+        ticks(1);
+        verify(client.gameMode, times(1)).startDestroyBlock(any(), any());
+    }
+
+    @Test
+    void pausePreservesPendingManualReplantUntilResuming() {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        config.replantDelayTicks = 5;
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        giveSeeds();
+        ticks(3); // Three delay ticks remain when pausing.
+        when(client.isPaused()).thenReturn(true);
+        ticks(30);
+        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        when(client.isPaused()).thenReturn(false);
+        ticks(3);
+        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        ticks(1);
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+    }
+
+    @Test
+    void screenPausesPendingReplantWithoutLosingItsPosition() throws Exception {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        giveSeeds();
+        setScreen(true);
+        ticks(30);
+        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        setScreen(false);
+        ticks(5);
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(CROP.below())));
+    }
+
+    @Test
+    void failedRefillNeverUsesTheWrongHeldItemAndRetriesTheSameCrop() throws Exception {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        config.rememberMissedReplants = true;
+        config.missedReplantRetryCooldownTicks = 1;
+        prepareInventoryRefill();
+        ItemStack stone = mock(ItemStack.class);
+        for (int i = 0; i < 9; i++) when(inventory.getItem(i)).thenReturn(stone);
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        ticks(5); // The mocked swap is rejected and leaves the hotbar unchanged.
+        verify(client.gameMode, never()).useItemOn(any(), any(), any());
+        giveSeeds();
+        when(client.gameMode.useItemOn(any(), any(), any())).thenAnswer(call -> {
+            when(client.level.getBlockState(CROP)).thenReturn(Blocks.WHEAT.defaultBlockState());
+            return InteractionResult.SUCCESS;
+        });
+        ticks(10);
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(CROP.below())));
+    }
+
+    @Test
+    void disablingRecoveryCancelsQueuedRetriesButKeepsFreshManualBreaks() {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        config.rememberMissedReplants = true;
+        config.missedReplantRetryCooldownTicks = 1;
+        config.riskBatchSize = 2;
+        ticks(1);
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        ticks(2); // Initial attempt has no seeds.
+        giveSeeds();
+        ticks(1); // Retry is now queued, not yet executed.
+        BlockPos fresh = new BlockPos(2, 0, 0);
+        mature(fresh);
+        manager.onBlockAttack(client.player, client.level, fresh);
+        when(client.level.getBlockState(fresh)).thenReturn(Blocks.AIR.defaultBlockState());
+        config.rememberMissedReplants = false;
+        ticks(10);
+        verify(client.gameMode, never()).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(CROP.below())));
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), argThat(hit -> hit.getBlockPos().equals(fresh.below())));
+    }
+
+    @Test
+    void modeFeedbackUsesTheHudOverlay() throws Exception {
+        var message = net.minecraft.network.chat.Component.literal("AutoCrop mode changed");
+        Object hud;
+        try {
+            var hudField = client.gui.getClass().getField("hud");
+            hudField.setAccessible(true);
+            hud = mock(hudField.getType());
+            hudField.set(client.gui, hud);
+        } catch (NoSuchFieldException originalGui) {
+            hud = client.gui;
+        }
+        var show = CropManager.class.getDeclaredMethod("showOverlayMessage", Minecraft.class,
+            net.minecraft.network.chat.Component.class);
+        show.setAccessible(true);
+        show.invoke(null, client, message);
+        hud.getClass().getMethod("setOverlayMessage", net.minecraft.network.chat.Component.class, boolean.class)
+            .invoke(verify(hud), message, false);
+    }
+
+
+    @Test
+    void successfulRefillPlantsWithTheVerifiedSeeds() throws Exception {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        prepareInventoryRefill();
+        doAnswer(call -> {
+            giveSeeds(); // Minecraft applies the accepted swap to the local inventory.
+            return null;
+        }).when(client.gameMode).handleInventoryMouseClick(anyInt(), anyInt(), anyInt(), any(), eq(client.player));
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        ticks(5);
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+    }
+
+    @Test
+    void refillDoesNotClickThePlayerInventoryWhileAnotherContainerIsActive() throws Exception {
+        prepareInventoryRefill();
+        client.player.containerMenu = mock(net.minecraft.world.inventory.AbstractContainerMenu.class);
+        MinecraftCompat.swapInventory(client, 9, 0);
+        verifyNoInteractions(client.gameMode);
+    }
+
+
+    @Test
+    void loadingOverlayBlocksAutomaticHarvest() throws Exception {
+        var overlay = mock(net.minecraft.client.gui.screens.Overlay.class);
+        try {
+            when((net.minecraft.client.gui.screens.Overlay) Minecraft.class.getMethod("getOverlay").invoke(client))
+                .thenReturn(overlay);
+        } catch (NoSuchMethodException movedOverlay) {
+            when((net.minecraft.client.gui.screens.Overlay) client.gui.getClass().getMethod("overlay").invoke(client.gui))
+                .thenReturn(overlay);
+        }
+        mature(CROP);
+        ticks(10);
+        verify(client.gameMode, never()).startDestroyBlock(any(), any());
+    }
+
+
+    @Test
+    void freshBreakReplacesAQueuedRecoveryWithTheNewCropSeed() {
+        config.harvestMode = AutoCropConfig.HarvestMode.MANUAL;
+        config.rememberMissedReplants = true;
+        config.missedReplantRetryCooldownTicks = 1;
+        ticks(1);
+        mature(CROP);
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        ticks(2);
+        giveSeeds();
+        ticks(1); // A wheat recovery is queued.
+        when(client.level.getBlockState(CROP)).thenReturn(
+            Blocks.CARROTS.defaultBlockState().setValue(CropBlock.AGE, 7));
+        manager.onBlockAttack(client.player, client.level, CROP);
+        when(client.level.getBlockState(CROP)).thenReturn(Blocks.AIR.defaultBlockState());
+        when(inventory.getItem(0)).thenReturn(ItemStack.EMPTY);
+        ItemStack carrots = mock(ItemStack.class);
+        when(carrots.is(Items.CARROT)).thenReturn(true);
+        when(inventory.getItem(1)).thenReturn(carrots);
+        config.rememberMissedReplants = false;
+        ticks(5);
+        verify(client.gameMode, times(1)).useItemOn(any(), any(), any());
+    }
+
 
 }

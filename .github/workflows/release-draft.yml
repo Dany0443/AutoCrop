@@ -30,6 +30,7 @@ jobs:
   source:
     runs-on: ubuntu-24.04
     outputs:
+      should_build: ${{ steps.source.outputs.should_build }}
       commit: ${{ steps.source.outputs.commit }}
       tag: ${{ steps.source.outputs.tag }}
       version: ${{ steps.source.outputs.version }}
@@ -53,6 +54,7 @@ jobs:
 
   compile:
     needs: source
+    if: needs.source.outputs.should_build == 'true'
     uses: ./.github/workflows/compile.yml
     with:
       sources: ${{ needs.source.outputs.sources }}
@@ -60,6 +62,7 @@ jobs:
 
   draft-release:
     needs: [source, compile]
+    if: needs.source.outputs.should_build == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
