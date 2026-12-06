@@ -1,8 +1,11 @@
 # Changelog
 
-## 1.5.0-dev — Unreleased
+## 1.5.0 — Unreleased
 
 ### Added
+- Dedicated Minecraft 1.17.1, 1.19.4, and 1.20.6 ports, preserving replanting, presets, recovery, seed refill, and settings.
+- Target-specific Java bytecode/runtime checks: Java 17 for 1.17.1/1.19.4, Java 21 for 1.20.6, and Java 25 for modern versions.
+- Seven-version automatic/manual builds and draft releases, each using its own version branch.
 - A missing-keybind notice in the config menu, with a hover hint explaining where to assign Cycle Harvest Mode.
 - Exactly two automatic harvest presets: Max and the slower Server (safe).
 - A Manual tuning switch that reveals a separate manual settings section and disables the preset selector.
@@ -20,7 +23,7 @@
 - Faster Server (safe) preset: 10-tick harvest cooldown, 3-tick replant delay, and 20-tick missed-spot retries; still one crop per batch. Existing untuned Server settings migrate automatically.
 - Updated to Gradle 9.9.1, Loom 1.19.4, Fabric Loader 0.20.1, and current stable target-specific dependencies.
 - Draft releases build fixed version-branch source commits, use the requested release version, and include checksums, source provenance, and every commit since the previous published release.
-- Active release builds cover 26.1, 26.2, 26.3, and 1.21.11; historical version branches remain available separately.
+- Active release builds cover 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3; historical version branches remain available separately.
 
 ### Fixed
 - Lost replants during rapid manual breaking, including breaks made while automatic harvesting is enabled or before the first client tick.
