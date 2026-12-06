@@ -1,6 +1,22 @@
 # Changelog
 
-## 1.5.0 — Unreleased
+## 1.5.1 — 2026-12-06
+
+### Fixed
+- Automation pauses during menus, loading overlays and game pause, retaining pending crop positions until play resumes.
+- Seed refill verifies the resulting seed stack and refuses inventory clicks while another container is active.
+- Mode feedback uses typed, remappable HUD calls on each supported Minecraft version.
+- Disabling missed-replant recovery cancels queued recovery attempts while preserving fresh manual break/replant work.
+- Tag pushes for an already published release skip draft creation successfully; manual overwrites remain blocked.
+- Breaking a different crop at a spot with queued recovery now uses the newly broken crop’s seed.
+
+### Added
+- Exact-patch Minecraft 1.17.1, 1.19.4 and 1.20.6 support alongside the maintained modern versions.
+
+### Changed
+- Consistent GPL-3.0-only licensing in mod metadata and documentation.
+
+## 1.5.0 — Superseded development notes
 
 ### Added
 - Dedicated Minecraft 1.17.1, 1.19.4, and 1.20.6 ports, preserving replanting, presets, recovery, seed refill, and settings.
@@ -26,11 +42,6 @@
 - Active release builds cover 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3; historical version branches remain available separately.
 
 ### Fixed
-- Automation pauses during menus, loading overlays and game pause, retaining pending crop positions until play resumes.
-- Seed refill verifies the resulting seed stack and refuses inventory clicks while another container is active.
-- Mode feedback uses typed, remappable HUD calls on each supported Minecraft version.
-- Disabling missed-replant recovery cancels queued recovery attempts while preserving fresh manual break/replant work.
-- Tag pushes for an already published release skip draft creation successfully; manual overwrites remain blocked.
 - Lost replants during rapid manual breaking, including breaks made while automatic harvesting is enabled or before the first client tick.
 - Manual replanting now retries remembered spots after missing seeds, moving out of reach, delayed breaks, and temporary block obstructions.
 - Recent predicted placements are checked for 20 ticks so server rollbacks can return the exact position and seed to recovery.
