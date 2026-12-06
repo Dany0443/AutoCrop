@@ -4,17 +4,24 @@ plugins {
 }
 
 def target = providers.gradleProperty("minecraft_target").get()
-if (!(target in ["26.1", "26.2", "26.3", "1.21.11"])) {
-    throw new GradleException("Unsupported minecraft_target '${target}'. Choose 26.1, 26.2, 26.3 or 1.21.11.")
+if (!(target in ["26.1", "26.2", "26.3", "1.21.11", "1.20.6", "1.19.4", "1.17.1"])) {
+    throw new GradleException("Unsupported minecraft_target '${target}'. Use a supported Minecraft version branch.")
 }
 if (!file("versions/${target}.properties").isFile()) {
     throw new GradleException("This branch does not contain Minecraft ${target}. Check out its version branch before building.")
 }
-def remappedTarget = target == "1.21.11"
+def remappedTarget = !target.startsWith("26.")
 apply plugin: remappedTarget ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
+if (target in ["1.17.1", "1.19.4"]) {
+    // Loom 1.19.4 otherwise adds this during Minecraft setup, after Gradle 9 freezes filters.
+    net.fabricmc.loom.LoomRepositoryPlugin.forceLWJGLFromMavenCentral(repositories)
+}
+
 def targetProperties = new Properties()
 file("versions/${target}.properties").withInputStream { targetProperties.load(it) }
 targetProperties.each { key, value -> project.ext.set(key.toString(), value) }
+
+def runtimeJava = Integer.parseInt(targetProperties.getProperty("java_version", "25"))
 
 // Separate outputs prevent stale jars/resources when switching Minecraft targets.
 layout.buildDirectory = layout.projectDirectory.dir("build/${target}")
@@ -27,7 +34,7 @@ base {
     archivesName = project.archives_base_name
 }
 
-// java 25 configuration
+// Build with JDK 25 and emit bytecode for this Minecraft runtime.
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
@@ -36,7 +43,7 @@ java {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = runtimeJava
 }
 
 // repositories
@@ -79,6 +86,7 @@ dependencies {
 }
 
 def resourceProperties = [
+    java_version: runtimeJava,
     mod_version: project.mod_version,
     minecraft_version: project.minecraft_version,
     loader_version: project.loader_version,
@@ -109,7 +117,12 @@ publishing {
     }
 }
 
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(runtimeJava) }
+}
+
 test {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(runtimeJava) }
     useJUnitPlatform()
     jvmArgs("-javaagent:${configurations.mockitoAgent.singleFile}")
 }
