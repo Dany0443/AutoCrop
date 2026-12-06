@@ -100,6 +100,60 @@ class ReleaseNotesTest(unittest.TestCase):
             require_unpublished([self.release()], 'v1.4')
         self.assertIsNotNone(require_unpublished([self.release(draft=True)], 'v1.4'))
 
+    def run_prepare_workflow(self, existing=None, event='push', ref='refs/tags/v1.5.0', pin_source=True):
+        if pin_source:
+            self.git('update-ref', 'refs/remotes/origin/26.3', self.head)
+        Path('tools').mkdir()
+        helper = Path('tools/gh')
+        helper.write_text("""#!/usr/bin/env python3
+import os
+print(os.environ['MOCK_RELEASES'])
+""")
+        helper.chmod(0o755)
+        env = {**os.environ, 'PATH': str(Path('tools').resolve()) + os.pathsep + os.environ['PATH'],
+               'MOCK_RELEASES': json.dumps([[existing] if existing else []]),
+               'GITHUB_REPOSITORY': 'owner/repo', 'GITHUB_SHA': self.head,
+               'GITHUB_EVENT_NAME': event, 'GITHUB_REF': ref,
+               'GITHUB_OUTPUT': str(Path('outputs').resolve()), 'RELEASE_TAG': 'v1.5.0',
+               'VERSIONS': '26.3', 'PREVIOUS_RELEASE': ''}
+        result = subprocess.run(['python3', str(SCRIPT), 'prepare'], env=env, capture_output=True, text=True)
+        outputs = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines()) if Path('outputs').exists() else {}
+        return result, outputs
+
+    def test_published_release_tag_push_skips_successfully(self):
+        result, outputs = self.run_prepare_workflow(self.release('v1.5.0'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs, {'should_build': 'false'})
+        self.assertIn('already published', result.stdout)
+
+    def test_published_release_skip_does_not_need_version_branches(self):
+        result, outputs = self.run_prepare_workflow(self.release('v1.5.0'), pin_source=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs, {'should_build': 'false'})
+
+    def test_manual_prepare_still_rejects_published_releases(self):
+        result, outputs = self.run_prepare_workflow(self.release('v1.5.0'), event='workflow_dispatch', ref='refs/heads/main')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('already published', result.stderr)
+        self.assertNotIn('should_build', outputs)
+
+    def test_unrelated_push_does_not_bypass_published_release_protection(self):
+        result, outputs = self.run_prepare_workflow(self.release('v1.5.0'), ref='refs/heads/main')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('already published', result.stderr)
+        self.assertNotIn('should_build', outputs)
+
+    def test_unpublished_tag_push_pins_version_sources_and_builds(self):
+        result, outputs = self.run_prepare_workflow()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs['should_build'], 'true')
+        self.assertEqual(json.loads(outputs['sources'])['include'][0]['ref'], self.head)
+
+    def test_draft_tag_push_keeps_building_the_draft(self):
+        result, outputs = self.run_prepare_workflow(self.release('v1.5.0', draft=True))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(outputs['should_build'], 'true')
+
     def test_invalid_release_tag_is_rejected(self):
         with self.assertRaises(ValueError):
             release_source('v1.5.0\ncommit=wrong', self.head)

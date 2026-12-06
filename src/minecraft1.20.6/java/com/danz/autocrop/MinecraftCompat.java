@@ -23,9 +23,18 @@ final class MinecraftCompat {
     static Component text(String key) { return Component.translatable(key); }
     static boolean isClientSide(Level level) { return level.isClientSide; }
 
+    static boolean isGameplayBlocked(Minecraft client) {
+        return client.isPaused() || client.screen != null || client.getOverlay() != null;
+    }
+
+    static void showOverlayMessage(Minecraft client, Component message) {
+        client.gui.setOverlayMessage(message, false);
+    }
+
     static void swing(LocalPlayer player) { player.swing(InteractionHand.MAIN_HAND); }
 
     static void swapInventory(Minecraft client, int inventorySlot, int hotbarSlot) {
+        if (client.player.containerMenu != client.player.inventoryMenu) return;
         client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId,
             inventorySlot, hotbarSlot, ClickType.SWAP, client.player);
     }
