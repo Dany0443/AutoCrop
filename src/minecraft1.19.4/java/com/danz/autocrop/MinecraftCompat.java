@@ -10,7 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.Level;
 
-/** Minecraft 1.20.6 API calls. */
+/** Minecraft 1.19.4 API calls. */
 final class MinecraftCompat {
     private MinecraftCompat() {}
 
