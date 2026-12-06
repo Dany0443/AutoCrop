@@ -87,6 +87,8 @@ dependencies {
 
 def resourceProperties = [
     java_version: runtimeJava,
+    fabric_api_id: targetProperties.getProperty("fabric_api_id", "fabric-api"),
+    cloth_config_id: targetProperties.getProperty("cloth_config_id", "cloth-config"),
     mod_version: project.mod_version,
     minecraft_version: project.minecraft_version,
     loader_version: project.loader_version,
