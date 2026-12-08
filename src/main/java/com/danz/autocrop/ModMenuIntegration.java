@@ -3,124 +3,147 @@ package com.danz.autocrop;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.clothconfig2.api.ConfigBuilder;
-import me.shedaniel.clothconfig2.api.Requirement;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public class ModMenuIntegration implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return ModMenuIntegration::buildScreen;
+        return SettingsScreen::new;
     }
 
     private static Component text(String key) {
         return Component.translatable("config.autocrop." + key);
     }
 
-    static Screen buildScreen(Screen parent) {
-        AutoCropConfig current = AutoCropConfig.get();
-        var holder = AutoConfig.getConfigHolder(AutoCropConfig.class);
-        ConfigEditor editor = new ConfigEditor(current);
-        AutoCropConfig values = editor.values;
-        AutoCropConfig defaults = new AutoCropConfig();
-        ConfigBuilder builder = ConfigBuilder.create()
-            .setParentScreen(parent)
-            .setTitle(text("title"))
-            .setSavingRunnable(() -> {
-                editor.saveInto(current);
-                holder.save();
+    // 26.4 changed button rendering. Use Minecraft's widgets and keep AutoConfig for file storage.
+    private static final class SettingsScreen extends Screen {
+        private final Screen parent;
+        private final AutoCropConfig current = AutoCropConfig.get();
+        private final ConfigEditor editor = new ConfigEditor(current);
+        private boolean advanced;
+
+        SettingsScreen(Screen parent) {
+            super(text("title"));
+            this.parent = parent;
+        }
+
+        @Override
+        protected void init() {
+            int columnWidth = Math.min(180, (width - 24) / 2);
+            int left = width / 2 - columnWidth - 3;
+            int right = width / 2 + 3;
+            int top = Math.max(23, (height - 154) / 2);
+            addRenderableWidget(new StringWidget(0, top - 21, width, 15,
+                advanced ? text("advanced.title") : title, font));
+
+            if (advanced) {
+                var values = editor.values;
+                addRenderableWidget(CycleButton.builder(
+                        (AutoCropConfig.HarvestMode mode) -> Component.translatable(mode.translationKey() + ".label"),
+                        values.harvestMode)
+                    .withValues(AutoCropConfig.HarvestMode.MANUAL, AutoCropConfig.HarvestMode.HARVEST_RISKY)
+                    .withTooltip(mode -> Tooltip.create(text("option.harvestMode.tooltip")))
+                    .create(left, top, columnWidth, 20, text("option.harvestMode"),
+                        (button, mode) -> values.harvestMode = mode));
+                slider("replantDelayTicks", left, top + 24, columnWidth, 0, 10,
+                    values.replantDelayTicks, value -> values.replantDelayTicks = value);
+                slider("auraCooldownTicks", right, top + 24, columnWidth, 1, 20,
+                    values.auraCooldownTicks, value -> values.auraCooldownTicks = value);
+                slider("riskBatchSize", left, top + 48, columnWidth, 1, 32,
+                    values.riskBatchSize, value -> values.riskBatchSize = value);
+                slider("missedReplantRetryCooldownTicks", right, top + 48, columnWidth, 1, 200,
+                    values.missedReplantRetryCooldownTicks, value -> values.missedReplantRetryCooldownTicks = value);
+                toggle("rememberMissedReplants", left, top + 72, columnWidth,
+                    values.rememberMissedReplants, value -> values.rememberMissedReplants = value);
+                toggle("fillEmptyFarmland", right, top + 72, columnWidth,
+                    values.fillEmptyFarmland, value -> values.fillEmptyFarmland = value);
+                addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> openPage(false))
+                    .bounds(width / 2 - 75, top + 111, 150, 20).build());
+                return;
+            }
+
+            toggle("enabled", left, top + 24, columnWidth, editor.enabled, value -> editor.enabled = value);
+            toggle("autoRefillSeeds", right, top + 24, columnWidth,
+                editor.values.autoRefillSeeds, value -> editor.values.autoRefillSeeds = value);
+            var preset = CycleButton.builder(
+                    (AutoCropConfig.SetupPreset mode) -> Component.translatable(mode.translationKey()), editor.preset)
+                .withValues(AutoCropConfig.SetupPreset.values())
+                .withTooltip(mode -> Tooltip.create(Component.translatable(mode.translationKey() + ".description")))
+                .create(left, top + 48, columnWidth, 20, text("option.setupPreset"),
+                    (button, mode) -> editor.preset = mode);
+            preset.active = !editor.manual;
+            addRenderableWidget(preset);
+            toggle("manualTuning", right, top + 48, columnWidth, editor.manual, value -> {
+                editor.manual = value;
+                rebuildWidgets();
             });
-        var entries = builder.entryBuilder();
-        var setup = builder.getOrCreateCategory(text("category.setup"));
+            if (editor.manual) {
+                addRenderableWidget(Button.builder(text("advanced.title"), button -> openPage(true))
+                    .bounds(left, top + 72, columnWidth * 2 + 6, 20)
+                    .tooltip(text("advanced.description")).build());
+            }
+            if (AutoCropMod.keyCycleMode == null || AutoCropMod.keyCycleMode.isUnbound()) {
+                var notice = new StringWidget(left, top, columnWidth * 2 + 6, 20,
+                    text("keybind.missing").copy().withStyle(ChatFormatting.YELLOW), font);
+                notice.setTooltip(Tooltip.create(text("keybind.missing.tooltip")));
+                addRenderableWidget(notice);
+            }
+            addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
+                .bounds(left, top + 111, columnWidth, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> {
+                editor.saveInto(current);
+                AutoConfig.getConfigHolder(AutoCropConfig.class).save();
+                onClose();
+            }).bounds(right, top + 111, columnWidth, 20).build());
+        }
 
-        setup.addEntry(entries.startTextDescription(text("setup.description")).build());
-        setup.addEntry(entries.startTextDescription(text("keybind.missing").copy().withStyle(ChatFormatting.YELLOW))
-            .setTooltip(text("keybind.missing.tooltip"))
-            .setDisplayRequirement(() -> AutoCropMod.keyCycleMode == null || AutoCropMod.keyCycleMode.isUnbound())
-            .build());
-        setup.addEntry(entries.startBooleanToggle(text("option.enabled"), editor.enabled)
-            .setDefaultValue(true)
-            .setTooltip(text("option.enabled.tooltip"))
-            .setSaveConsumer(value -> editor.enabled = value)
-            .build());
+        private void openPage(boolean manualSettings) {
+            advanced = manualSettings;
+            rebuildWidgets();
+        }
 
-        var manual = entries.startBooleanToggle(text("option.manualTuning"), editor.manual)
-            .setDefaultValue(false)
-            .setTooltip(text("option.manualTuning.tooltip"))
-            .setSaveConsumer(value -> editor.manual = value)
-            .build();
-        var preset = entries.startEnumSelector(text("option.setupPreset"), AutoCropConfig.SetupPreset.class, editor.preset)
-            .setDefaultValue(defaults.setupPreset)
-            .setEnumNameProvider(value -> Component.translatable(((AutoCropConfig.SetupPreset) value).translationKey()))
-            .setTooltipSupplier(value -> Optional.of(new Component[] {
-                Component.translatable(value.translationKey() + ".description")
-            }))
-            .setRequirement(Requirement.isFalse(manual))
-            .setSaveConsumer(value -> editor.preset = value)
-            .build();
-        setup.addEntry(preset);
-        setup.addEntry(entries.startBooleanToggle(text("option.autoRefillSeeds"), values.autoRefillSeeds)
-            .setDefaultValue(true)
-            .setTooltip(text("option.autoRefillSeeds.tooltip"))
-            .setSaveConsumer(value -> values.autoRefillSeeds = value)
-            .build());
-        setup.addEntry(manual);
+        @Override
+        public void onClose() {
+            if (advanced) openPage(false);
+            else minecraft.gui.setScreen(parent);
+        }
 
-        var advanced = entries.startSubCategory(text("advanced.title"))
-            .setExpanded(true)
-            .setDisplayRequirement(Requirement.isTrue(manual))
-            .setTooltip(text("advanced.description"));
-        advanced.add(entries.startTextDescription(text("advanced.description")).build());
-        advanced.add(entries.startSelector(text("option.harvestMode"), new AutoCropConfig.HarvestMode[] {
-                AutoCropConfig.HarvestMode.MANUAL, AutoCropConfig.HarvestMode.HARVEST_RISKY
-            }, values.harvestMode)
-            .setNameProvider(value -> Component.translatable(value.translationKey() + ".label"))
-            .setDefaultValue(defaults.harvestMode)
-            .setTooltip(text("option.harvestMode.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.harvestMode = value)
-            .build());
-        advanced.add(entries.startIntSlider(text("option.replantDelayTicks"), values.replantDelayTicks, 0, 10)
-            .setDefaultValue(defaults.replantDelayTicks)
-            .setTooltip(text("option.replantDelayTicks.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.replantDelayTicks = value)
-            .build());
-        advanced.add(entries.startIntSlider(text("option.auraCooldownTicks"), values.auraCooldownTicks, 1, 20)
-            .setDefaultValue(defaults.auraCooldownTicks)
-            .setTooltip(text("option.auraCooldownTicks.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.auraCooldownTicks = value)
-            .build());
-        advanced.add(entries.startIntSlider(text("option.riskBatchSize"), values.riskBatchSize, 1, 32)
-            .setDefaultValue(defaults.riskBatchSize)
-            .setTooltip(text("option.riskBatchSize.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.riskBatchSize = value)
-            .build());
-        advanced.add(entries.startBooleanToggle(text("option.rememberMissedReplants"), values.rememberMissedReplants)
-            .setDefaultValue(defaults.rememberMissedReplants)
-            .setTooltip(text("option.rememberMissedReplants.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.rememberMissedReplants = value)
-            .build());
-        advanced.add(entries.startIntSlider(text("option.missedReplantRetryCooldownTicks"), values.missedReplantRetryCooldownTicks, 1, 200)
-            .setDefaultValue(defaults.missedReplantRetryCooldownTicks)
-            .setTooltip(text("option.missedReplantRetryCooldownTicks.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.missedReplantRetryCooldownTicks = value)
-            .build());
-        advanced.add(entries.startBooleanToggle(text("option.fillEmptyFarmland"), values.fillEmptyFarmland)
-            .setDefaultValue(false)
-            .setTooltip(text("option.fillEmptyFarmland.tooltip"))
-            .setRequirement(Requirement.isTrue(manual))
-            .setSaveConsumer(value -> values.fillEmptyFarmland = value)
-            .build());
-        setup.addEntry(advanced.build());
-        return builder.build();
+        private void toggle(String key, int x, int y, int width, boolean initial, Consumer<Boolean> update) {
+            addRenderableWidget(CycleButton.onOffBuilder(initial)
+                .withTooltip(value -> Tooltip.create(text("option." + key + ".tooltip")))
+                .create(x, y, width, 20, text("option." + key), (button, value) -> update.accept(value)));
+        }
+
+        private void slider(String key, int x, int y, int width, int min, int max, int initial, IntConsumer update) {
+            var slider = new AbstractSliderButton(x, y, width, 20, Component.empty(), (initial - min) / (double) (max - min)) {
+                private int selectedValue() {
+                    return min + (int) Math.round(value * (max - min));
+                }
+
+                @Override protected void updateMessage() {
+                    setMessage(Component.translatable("options.generic_value", text("option." + key), selectedValue()));
+                }
+
+                @Override protected void applyValue() {
+                    update.accept(selectedValue());
+                }
+
+                {
+                    updateMessage();
+                }
+            };
+            slider.setTooltip(Tooltip.create(text("option." + key + ".tooltip")));
+            addRenderableWidget(slider);
+        }
     }
 }
