@@ -7,7 +7,7 @@ import unittest
 
 from select_build_targets import select_targets, parse_versions
 
-ACTIVE = ['26.1', '26.2', '26.3', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
+ACTIVE = ['26.1', '26.2', '26.3', '26.4', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
 
 
 class SelectBuildTargetsTest(unittest.TestCase):
@@ -72,7 +72,7 @@ class ParseVersionsTest(unittest.TestCase):
         self.assertEqual(parse_versions('26.1'), ['26.1'])
 
     def test_unknown_legacy_and_empty_items_fail(self):
-        for versions in ['', '26.3,', '26.3,,26.2', '1.21.10', '26.4', 'all,26.3', '../26.3']:
+        for versions in ['', '26.3,', '26.3,,26.2', '1.21.10', '26.5', 'all,26.3', '../26.3']:
             with self.subTest(versions=versions), self.assertRaises(ValueError):
                 parse_versions(versions)
 
@@ -92,8 +92,8 @@ class WorkflowEventTest(unittest.TestCase):
             return dict(line.split('=', 1) for line in output_file.read_text().splitlines())
 
     def test_manual_workflow_outputs_one_target(self):
-        output = self.run_selector('workflow_dispatch', {'inputs': {'versions': '26.3'}})
-        self.assertEqual(json.loads(output['targets']), ['26.3'])
+        output = self.run_selector('workflow_dispatch', {'inputs': {'versions': '26.4'}})
+        self.assertEqual(json.loads(output['targets']), ['26.4'])
         self.assertEqual(output['has_targets'], 'true')
 
     def test_first_push_builds_all_supported_versions(self):

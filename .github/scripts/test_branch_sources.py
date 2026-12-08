@@ -11,7 +11,7 @@ from branch_sources import resolve_sources
 
 class BranchSourcesTest(unittest.TestCase):
     def test_automatic_pushes_only_build_their_own_version(self):
-        for version in ['1.17.1', '1.19.4', '1.20.6', '1.21.11', '26.1', '26.2', '26.3']:
+        for version in ['1.17.1', '1.19.4', '1.20.6', '1.21.11', '26.1', '26.2', '26.3', '26.4']:
             self.assertEqual(select_targets(['src/main/java/CropManager.java'], branch=version), [version])
         self.assertEqual(select_targets(['src/main/java/CropManager.java'], branch='main'), ['26.3'])
         self.assertEqual(select_targets(['README.md'], branch='26.2'), [])
@@ -29,14 +29,14 @@ class BranchSourcesTest(unittest.TestCase):
             git('commit', '--allow-empty', '-m', 'main')
             main = git('rev-parse', 'HEAD')
             commits = {}
-            for version in ['26.3', '26.2', '1.21.11']:
+            for version in ['26.4', '26.3', '26.2', '1.21.11']:
                 git('commit', '--allow-empty', '-m', version)
                 commits[version] = git('rev-parse', 'HEAD')
                 git('update-ref', f'refs/remotes/origin/{version}', commits[version])
             old = os.getcwd()
             os.chdir(folder)
             try:
-                sources = resolve_sources(['26.3', '26.2', '1.21.11'], pin_push=False)
+                sources = resolve_sources(['26.4', '26.3', '26.2', '1.21.11'], pin_push=False)
                 self.assertEqual(sources['include'], [
                     {'minecraft': v, 'branch': v, 'ref': commits[v]} for v in commits])
                 self.assertNotIn(main, [s['ref'] for s in sources['include']])

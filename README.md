@@ -2,12 +2,12 @@
 
 A client-side Fabric mod that replants mature crops you break and optionally harvests nearby crops automatically.
 
-AutoCrop **[1.5.1](https://github.com/Dany0443/AutoCrop/releases/tag/v1.5.1)** targets **Minecraft 1.17.1, 1.19.4, 1.20.6, 1.21.11, 26.1, 26.2, and 26.3**. Each version is maintained and built from its own named branch. `main` contains only the latest Minecraft implementation (26.3). All other Minecraft versions are legacy and remain on their historical branches.
+This branch builds **AutoCrop 1.5.1 for Minecraft 26.4**. For the other supported Minecraft versions, use their matching version branches and downloads.
 
 ## Install and start farming
 
-1. Choose the AutoCrop jar matching your Minecraft version from GitHub Releases. GitHub Actions also provides development jars under each successful build's **Artifacts** section.
-2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 17** for 1.17.1/1.19.4, **Java 21** for 1.20.6, and **Java 25** for 1.21.11/26.x.
+1. Use the AutoCrop 1.5.1 jar built for Minecraft 26.4.
+2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 25** for Minecraft 26.4.
 3. Put the mod jars in your instance's `mods` folder and launch Minecraft.
 4. Open **Mods → AutoCrop → Configure**, choose a **Harvest mode**, then save.
 5. Optionally assign **Cycle Harvest Mode** under **Options → Controls → Key Binds → AutoCrop**. It starts unbound to avoid key conflicts. The AutoCrop config menu shows a notice until you assign it; hover over the notice for directions.
@@ -47,28 +47,16 @@ Timing controls use game ticks. Increase replant delay if the server has not pro
 
 ## Build a supported Minecraft version
 
-Use Java 25 and check out the version branch you want to build:
+Check out the `26.4` branch and use JDK 25.
 
 ```bash
-git switch 26.3     # or 26.2, 26.1, 1.21.11, 1.20.6, 1.19.4, 1.17.1
+git switch 26.4
 ./gradlew build --warning-mode fail
 ```
 
-`main` and `26.3` default to Minecraft 26.3. Each other version branch defaults to its own version and contains only that version's dependency profile and compatibility adapter. Switching a Gradle property does not replace switching branches.
+The playable jar is `build/26.4/libs/autocrop-1.5.1-mc26.4.jar`.
 
-The wrapper uses Gradle 9.9.1. Build with JDK 25; Gradle selects the target runtime JDK for tests and development launches, using the configured toolchain resolver if needed. Jars are written to `build/<version>/libs/`. Use the jar without `-sources` or `-dev` for playing. Minecraft 1.x targets produce remapped distribution jars.
-
-## Older Minecraft versions
-
-Support is for the exact patch versions listed above, not every patch in those series. Minecraft 1.20.6 is the highest 1.20 release; the selected 1.19 and 1.17 targets are 1.19.4 and 1.17.1. Other patches need their own verified port and are not claimed compatible.
-
-| Minecraft | Java runtime | Fabric API | Cloth Config | ModMenu |
-|---|---|---|---|---|
-| 1.17.1 | 17 | 0.46.1+1.17 | 5.3.63 | 2.0.17 |
-| 1.19.4 | 17 | 0.87.2+1.19.4 | 10.1.135 | 6.3.1 |
-| 1.20.6 | 21 | 0.100.8+1.20.6 | 14.0.139 | 10.0.0 |
-
-Legacy builds retain manual replanting, automatic presets, recovery, seed refill, and the config menu. Minecraft 1.17.1 uses Cloth Config 5: changing Manual tuning rebuilds the menu from unsaved values to reveal the detailed controls. Changes still apply only when saved.
+The build uses Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Cloth Config 26.3.161, and Mod Menu 22.0.0-beta.2. Use the Fabric edition of each dependency.
 
 ## License
 

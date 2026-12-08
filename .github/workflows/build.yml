@@ -2,14 +2,14 @@ name: build
 
 on:
   push:
-    branches: [main, '26.1', '26.2', '26.3', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
+    branches: [main, '26.1', '26.2', '26.3', '26.4', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
   workflow_dispatch:
     inputs:
       versions:
-        description: 'Comma-separated Minecraft versions (26.1,26.2,26.3,1.21.11,1.20.6,1.19.4,1.17.1), or all'
+        description: 'Comma-separated Minecraft versions (26.1,26.2,26.3,26.4,1.21.11,1.20.6,1.19.4,1.17.1), or all'
         type: string
         required: true
-        default: '26.1,26.2,26.3,1.21.11,1.20.6,1.19.4,1.17.1'
+        default: '26.4'
 
 permissions:
   contents: read

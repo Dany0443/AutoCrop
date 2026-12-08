@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 
-SUPPORTED = ['26.1', '26.2', '26.3', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
+SUPPORTED = ['26.1', '26.2', '26.3', '26.4', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
 
 
 def parse_versions(value):

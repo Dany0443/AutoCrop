@@ -11,7 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.component.SwingAnimation;
 
-/** Minecraft 26.3 API calls; gameplay behavior stays in shared sources. */
+/** Minecraft 26.4 API calls; gameplay behavior stays in shared sources. */
 final class MinecraftCompat {
     private MinecraftCompat() {}
 

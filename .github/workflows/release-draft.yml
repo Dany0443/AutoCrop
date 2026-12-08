@@ -13,7 +13,7 @@ on:
         description: 'Comma-separated Minecraft versions, or all'
         type: string
         required: true
-        default: '26.1,26.2,26.3,1.21.11,1.20.6,1.19.4,1.17.1'
+        default: '26.4'
       previous_release:
         description: 'Optional changelog baseline tag; blank finds the previous published release'
         required: false
