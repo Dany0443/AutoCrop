@@ -2,12 +2,12 @@
 
 A client-side Fabric mod that replants mature crops you break and optionally harvests nearby crops automatically.
 
-This branch builds **AutoCrop 1.5.1 for Minecraft 26.4**. For the other supported Minecraft versions, use their matching version branches and downloads.
+This branch builds **AutoCrop 1.5.1 for Minecraft 26.4.1**. For the other supported Minecraft versions, use their matching version branches and downloads.
 
 ## Install and start farming
 
-1. Use the AutoCrop 1.5.1 jar built for Minecraft 26.4.
-2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 25** for Minecraft 26.4.
+1. Use the AutoCrop 1.5.1 jar built for Minecraft 26.4.1.
+2. Install Fabric Loader **0.20.1 or newer**, Fabric API, Cloth Config, and ModMenu for that same Minecraft version. Use **Java 25** for Minecraft 26.4.1.
 3. Put the mod jars in your instance's `mods` folder and launch Minecraft.
 4. Open **Mods → AutoCrop → Configure**, choose a **Harvest mode**, then save.
 5. Optionally assign **Cycle Harvest Mode** under **Options → Controls → Key Binds → AutoCrop**. It starts unbound to avoid key conflicts. The AutoCrop config menu shows a notice until you assign it; hover over the notice for directions.
@@ -47,14 +47,14 @@ Timing controls use game ticks. Increase replant delay if the server has not pro
 
 ## Build a supported Minecraft version
 
-Check out the `26.4` branch and use JDK 25.
+Check out the `26.4.1` branch and use JDK 25.
 
 ```bash
-git switch 26.4
+git switch 26.4.1
 ./gradlew build --warning-mode fail
 ```
 
-The playable jar is `build/26.4/libs/autocrop-1.5.1-mc26.4.jar`.
+The playable jar is `build/26.4.1/libs/autocrop-1.5.1-mc26.4.1.jar`.
 
 The build uses Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1, Cloth Config 26.4.173, and Mod Menu 22.0.0-rc.3. Use the Fabric edition of each dependency. The settings screen uses Cloth Config through Mod Menu.
 
