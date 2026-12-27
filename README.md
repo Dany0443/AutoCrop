@@ -56,7 +56,7 @@ git switch 26.4
 
 The playable jar is `build/26.4/libs/autocrop-1.5.1-mc26.4.jar`.
 
-The build uses Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Cloth Config 26.3.161, and Mod Menu 22.0.0-beta.2. Use the Fabric edition of each dependency. AutoCrop uses Minecraft’s own settings widgets on 26.4 and keeps Cloth Config for reading and saving your settings.
+The build uses Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1, Cloth Config 26.4.173, and Mod Menu 22.0.0-rc.3. Use the Fabric edition of each dependency. The settings screen uses Cloth Config through Mod Menu.
 
 ## License
 

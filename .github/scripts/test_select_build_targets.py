@@ -7,7 +7,7 @@ import unittest
 
 from select_build_targets import select_targets, parse_versions
 
-ACTIVE = ['26.1', '26.2', '26.3', '26.4', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
+ACTIVE = ['26.1', '26.2', '26.3', '26.4', '26.4.1', '1.21.11', '1.20.6', '1.19.4', '1.17.1']
 
 
 class SelectBuildTargetsTest(unittest.TestCase):
